@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Platinum Lace Staff Brain</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body, #root { margin: 0; padding: 0; width: 100%; height: 100%; font-family: 'DM Sans', sans-serif; }
+    body { background-color: #080808; }
+
+    .btn-gold {
+      border-left: 4px solid #D4AF37 !important;
+      color: #FFFFFF !important;
+      transition: all 0.3s ease;
+    }
+    .btn-gold:hover {
+      box-shadow: inset 0 0 12px rgba(212, 175, 55, 0.2) !important;
+      background-color: #161616 !important;
+    }
+
+    .btn-silver {
+      border-left: 4px solid #C0C0C0 !important;
+      color: #FFFFFF !important;
+      transition: all 0.3s ease;
+    }
+    .btn-silver:hover {
+      box-shadow: inset 0 0 12px rgba(192, 192, 192, 0.2) !important;
+      background-color: #161616 !important;
+    }
+
+    .btn-bronze {
+      border-left: 4px solid #CD7F32 !important;
+      color: #FFFFFF !important;
+      transition: all 0.3s ease;
+    }
+    .btn-bronze:hover {
+      box-shadow: inset 0 0 12px rgba(205, 127, 50, 0.2) !important;
+      background-color: #161616 !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const App = () => {
+      const [screen, setScreen] = useState('login');
+      const [staffName, setStaffName] = useState('');
+      const [pin, setPin] = useState('');
+      const [staffRole, setStaffRole] = useState('waitress');
+      const [loginError, setLoginError] = useState('');
+      const [currentTime, setCurrentTime] = useState(new Date());
+      const [showProfileMenu, setShowProfileMenu] = useState(false);
+      // Feature page states
+      const [guestSearch, setGuestSearch] = useState('');
+      const [bookingsText, setBookingsText] = useState('');
+      const [performersText, setPerformersText] = useState('');
+      const [requestsText, setRequestsText] = useState('');
+      const [briefing, setBriefing] = useState('');
+      const [tableNum, setTableNum] = useState('');
+      const [currentSpend, setCurrentSpend] = useState('');
+      const [recommendations, setRecommendations] = useState([]);
+      const [incidents, setIncidents] = useState([
+        { id: 1, time: '22:45', location: 'Main Floor', nature: 'Noise Complaint', severity: 'low', status: 'resolved' },
+        { id: 2, time: '21:30', location: 'VIP Suite 2', nature: 'Service Issue', severity: 'low', status: 'resolved' },
+        { id: 3, time: '20:15', location: 'Bar Area', nature: 'Spill Incident', severity: 'low', status: 'resolved' }
+      ]);
+      const [newIncident, setNewIncident] = useState({ location: '', nature: '', severity: 'medium' });
+      const [expandedRule, setExpandedRule] = useState(-1);
+      const [expandedFaq, setExpandedFaq] = useState(-1);
+      // AI Manager Chat
+      const [chatMessages, setChatMessages] = useState([]);
+      const [chatInput, setChatInput] = useState('');
+      const [chatLoading, setChatLoading] = useState(false);
+
+      useEffect(() => {
+        const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+        return () => clearInterval(timer);
+      }, []);
+
+      const formatTime = (date) => {
+        return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      };
+
+      const handleLogin = (e) => {
+        e.preventDefault();
+        if (!staffName.trim()) {
+          setLoginError('Please enter your name');
+          return;
+        }
+        if (pin !== '1414') {
+          setLoginError('Invalid PIN');
+          return;
+        }
+        setScreen('dashboard');
+      };
+
+      const handleLogout = () => {
+        setStaffName('');
+        setPin('');
+        setLoginError('');
+        setScreen('login');
+      };
+
+      const roleConfig = {
+        waitress: {
+          tools: ['guest-intel', 'upsell', 'bookings', 'incident', 'spirits', 'rules', 'faq'],
+          title: 'Waitress',
+          training: [
+            'Know your VIP guests and their preferences from Guest Intelligence',
+            'Use Upsell Coach to suggest premium drinks and experiences',
+            'Check bookings to understand party sizes and special requests',
+            'Report any issues immediately in Incident Log',
+            'Be familiar with Premium Spirits menu for customer recommendations',
+            'Always maintain professional conduct per House Rules'
+          ]
+        },
+        bar: {
+          tools: ['spirits', 'upsell', 'incident', 'rules', 'faq'],
+          title: 'Bar Staff',
+          training: [
+            'Master the Premium Spirits menu - these are your core offerings',
+            'Use Upsell Coach to suggest premium spirits and specialty cocktails',
+            'Know the difference between standard and premium options for upselling',
+            'Report spills, incidents, or customer issues immediately',
+            'Keep accurate track of bottle stock and alert manager when low',
+            'Maintain bar cleanliness and efficiency - speed and accuracy matter'
+          ]
+        },
+        security: {
+          tools: ['incident', 'rules', 'faq'],
+          title: 'Security',
+          training: [
+            'Log every incident with full details - time, location, nature, parties involved',
+            'Your priority is guest and staff safety - act decisively',
+            'Know and enforce House Rules consistently for all guests',
+            'Communicate with management immediately for serious incidents',
+            'Monitor VIP areas and reserved tables for security',
+            'Be discreet but vigilant - premium clientele expect discretion'
+          ]
+        },
+        reception: {
+          tools: ['guest-intel', 'bookings', 'incident', 'shift-brief', 'rules', 'faq'],
+          title: 'Reception/FOH',
+          training: [
+            'Guest Intelligence helps you recognize VIPs and provide personalized service',
+            'Bookings section is your bible - know all reservations and special requests',
+            'Shift Briefing keeps you aware of performers and special events tonight',
+            'Report any issues to duty manager via Incident Log',
+            'First impressions matter - you set the tone for the whole venue',
+            'Confirm all bookings 24 hours in advance - this is critical'
+          ]
+        },
+        chipgirl: {
+          tools: ['incident', 'rules', 'faq'],
+          title: 'Chip Girl',
+          training: [
+            'Handle all chip transactions accurately and honestly',
+            'Report any discrepancies or disputes immediately in Incident Log',
+            'Know House Rules regarding payment disputes and escalation procedures',
+            'Maintain a secure chip bank and keep accurate counts',
+            'Be professional but friendly with all guests',
+            'If a guest disputes a charge, contact duty manager immediately'
+          ]
+        },
+        dj: {
+          tools: ['shift-brief', 'incident', 'rules', 'faq'],
+          title: 'DJ',
+          training: [
+            'Check Shift Briefing for the night schedule and any special requests',
+            'Know which performers are on and coordinate timing with them',
+            'Report any technical issues or disruptions in Incident Log',
+            'Maintain the energy and vibe of the venue throughout your set',
+            'Keep music appropriate for the current crowd and time of night',
+            'Coordinate with management if any special announcements needed'
+          ]
+        },
+        manager: {
+          tools: ['guest-intel', 'shift-brief', 'upsell', 'incident', 'spirits', 'bookings', 'rules', 'faq'],
+          title: 'Manager',
+          training: [
+            'You have access to ALL systems - use this to oversee all operations',
+            'Monitor Guest Intelligence for VIP service and preferences',
+            'Review Shift Briefing to coordinate all teams and performers',
+            'Track Incident Log for safety, service, and pattern issues',
+            'Use booking data to optimize staffing and table management',
+            'Your role is to ensure premium guest experience and staff safety'
+          ]
+        }
+      };
+
+      const getToolsForRole = (role) => {
+        const allTools = [
+          { icon: '🎩', label: 'Guest Intelligence', priority: 'gold', screen: 'guest-intel' },
+          { icon: '📋', label: 'Shift Briefing', priority: 'gold', screen: 'shift-brief' },
+          { icon: '💰', label: 'Upsell Coach', priority: 'gold', screen: 'upsell' },
+          { icon: '🔒', label: 'Incident Log', priority: 'gold', screen: 'incident' },
+          { icon: '🍾', label: 'Premium Spirits', priority: 'silver', screen: 'spirits' },
+          { icon: '📅', label: 'Bookings', priority: 'silver', screen: 'bookings' },
+          { icon: '📖', label: 'House Rules', priority: 'bronze', screen: 'rules' },
+          { icon: '❓', label: 'FAQ', priority: 'bronze', screen: 'faq' }
+        ];
+        const allowedScreens = roleConfig[role]?.tools || [];
+        return allTools.filter(tool => allowedScreens.includes(tool.screen));
+      };
+
+      const BottomNav = () => (
+        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, backgroundColor: '#111111', borderTop: '2px solid #1E1E1E', display: 'flex', justifyContent: 'space-around', alignItems: 'center', padding: 'clamp(8px, 1.5vw, 12px)', zIndex: 100 }}>
+          <button onClick={() => setScreen('dashboard')} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', color: screen === 'dashboard' ? '#C9A84C' : '#6B6560', background: 'none', border: 'none', cursor: 'pointer', padding: '8px', fontSize: 'clamp(10px, 2vw, 12px)', fontWeight: screen === 'dashboard' ? '600' : '400' }}>
+            <span style={{ fontSize: 'clamp(16px, 3vw, 20px)' }}>🏠</span>
+            <span>Home</span>
+          </button>
+          <button onClick={() => setScreen('help')} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', color: screen === 'help' ? '#C9A84C' : '#6B6560', background: 'none', border: 'none', cursor: 'pointer', padding: '8px', fontSize: 'clamp(10px, 2vw, 12px)', fontWeight: screen === 'help' ? '600' : '400' }}>
+            <span style={{ fontSize: 'clamp(16px, 3vw, 20px)' }}>💬</span>
+            <span>Help</span>
+          </button>
+          <button onClick={() => setScreen('profile')} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', color: screen === 'profile' ? '#C9A84C' : '#6B6560', background: 'none', border: 'none', cursor: 'pointer', padding: '8px', fontSize: 'clamp(10px, 2vw, 12px)', fontWeight: screen === 'profile' ? '600' : '400' }}>
+            <span style={{ fontSize: 'clamp(16px, 3vw, 20px)' }}>👤</span>
+            <span>Profile</span>
+          </button>
+        </div>
+      );
+
+      if (screen === 'login') {
+        return (
+          <div style={{ minHeight: '100vh', backgroundColor: '#080808', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+            <div style={{ width: '100%', maxWidth: '400px' }}>
+              <div style={{ textAlign: 'center', marginBottom: '48px' }}>
+                <h1 style={{ fontFamily: 'Cormorant Garamond, serif', color: '#C9A84C', fontSize: 'clamp(36px, 8vw, 56px)', fontWeight: '300', letterSpacing: '-0.02em', margin: '0 0 12px 0' }}>PLATINUM LACE</h1>
+                <p style={{ color: '#C9A84C', fontSize: '12px', margin: '0 0 16px 0' }}>14 Leicester Square, London</p>
+                <div style={{ backgroundColor: '#C9A84C', height: '1px', width: '120px', margin: '0 auto 16px' }} />
+                <p style={{ color: '#D4AF37', fontSize: '11px', fontWeight: '700', margin: 0, textTransform: 'uppercase' }}>Staff Operations Brain</p>
+              </div>
+
+              <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div>
+                  <label style={{ color: '#C9A84C', fontSize: '11px', fontWeight: '600', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>Select Role</label>
+                  <select value={staffRole} onChange={(e) => setStaffRole(e.target.value)} style={{ color: '#F5F0E8', backgroundColor: '#111111', border: '1px solid #C9A84C', width: '100%', padding: '12px 16px', fontSize: '13px', borderRadius: '4px', outline: 'none', cursor: 'pointer' }}>
+                    <option value="waitress">Waitress</option>
+                    <option value="bar">Bar Staff</option>
+                    <option value="security">Security</option>
+                    <option value="reception">Reception/FOH</option>
+                    <option value="chipgirl">Chip Girl</option>
+                    <option value="dj">DJ</option>
+                    <option value="manager">Manager</option>
+                  </select>
+                </div>
+                <input type="text" placeholder="Staff Name" value={staffName} onChange={(e) => setStaffName(e.target.value)} style={{ color: '#F5F0E8', borderColor: '#C9A84C', width: '100%', padding: '14px 16px', backgroundColor: 'transparent', border: '1px solid #C9A84C', fontSize: '14px', textAlign: 'center', outline: 'none', borderRadius: '4px' }} />
+                <input type="password" placeholder="PIN" maxLength="4" value={pin} onChange={(e) => setPin(e.target.value.slice(0, 4))} style={{ color: '#F5F0E8', borderColor: '#C9A84C', width: '100%', padding: '14px 16px', backgroundColor: 'transparent', border: '1px solid #C9A84C', fontSize: '14px', textAlign: 'center', outline: 'none', borderRadius: '4px' }} />
+                {loginError && <p style={{ color: '#8B0000', textAlign: 'center', fontSize: '12px', margin: 0 }}>{loginError}</p>}
+                <button type="submit" style={{ color: '#C9A84C', backgroundColor: 'transparent', width: '100%', padding: '14px 16px', border: '1px solid #C9A84C', fontSize: '14px', fontWeight: '600', textTransform: 'uppercase', cursor: 'pointer', borderRadius: '4px' }} onMouseEnter={(e) => { e.target.style.backgroundColor = '#C9A84C'; e.target.style.color = '#080808'; }} onMouseLeave={(e) => { e.target.style.backgroundColor = 'transparent'; e.target.style.color = '#C9A84C'; }}>Enter</button>
+              </form>
+            </div>
+          </div>
+        );
+      }
+
+      if (screen === 'dashboard') {
+        const roleTools = getToolsForRole(staffRole);
+        const roleInfo = roleConfig[staffRole] || roleConfig.waitress;
+        return (
+          <div style={{ minHeight: '100vh', backgroundColor: '#080808', paddingBottom: '80px' }}>
+            <div style={{ borderBottom: '2px solid #1E1E1E', padding: 'clamp(8px, 1.5vw, 14px)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'clamp(12px, 2vw, 16px)', flexWrap: 'wrap' }}>
+              <div>
+                <h1 style={{ fontFamily: 'Cormorant Garamond, serif', color: '#C9A84C', fontSize: 'clamp(14px, 3.5vw, 20px)', margin: '0 0 2px 0', fontWeight: '300' }}>PLATINUM LACE</h1>
+                <p style={{ color: '#C9A84C', fontSize: 'clamp(9px, 1.5vw, 11px)', margin: 0, letterSpacing: '0.05em', textTransform: 'uppercase' }}>14 Leicester Square, London</p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(6px, 1.5vw, 10px)', fontSize: 'clamp(9px, 1.6vw, 11px)', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <span style={{ color: '#F5F0E8' }}>{formatTime(currentTime)}</span>
+                <span style={{ color: '#8B0000', fontWeight: 'bold', fontSize: 'clamp(8px, 1.2vw, 10px)' }}>● LIVE</span>
+                <span style={{ color: '#C9A84C', fontWeight: '500' }}>Welcome, {staffName}</span>
+                <span style={{ color: '#D4AF37', fontSize: 'clamp(10px, 1.5vw, 12px)', fontWeight: '600' }}>{roleInfo.title}</span>
+                <button onClick={() => setShowProfileMenu(!showProfileMenu)} style={{ color: '#C9A84C', fontSize: 'clamp(16px, 2.5vw, 20px)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', position: 'relative' }}>👤</button>
+                {showProfileMenu && (
+                  <div style={{ position: 'absolute', top: '60px', right: '20px', backgroundColor: '#111111', border: '1px solid #C9A84C', borderRadius: '4px', minWidth: '180px', zIndex: 999, boxShadow: '0 4px 12px rgba(0,0,0,0.5)' }}>
+                    <button onClick={handleLogout} style={{ width: '100%', padding: '12px 16px', textAlign: 'left', color: '#8B0000', backgroundColor: 'transparent', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: '600', transition: 'all 0.2s' }} onMouseEnter={(e) => e.target.style.backgroundColor = '#161616'} onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}>🚪 Sign Out</button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div style={{ maxWidth: '1600px', margin: '0 auto', padding: 'clamp(12px, 2vw, 20px)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(clamp(110px, 15vw, 180px), 1fr))', gap: 'clamp(8px, 1.5vw, 12px)', marginBottom: 'clamp(16px, 2vw, 24px)' }}>
+                <div style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderLeft: '3px solid #D4AF37', padding: 'clamp(12px, 2vw, 16px)', borderRadius: '3px', textAlign: 'center' }}>
+                  <p style={{ color: '#D4AF37', fontSize: 'clamp(18px, 4vw, 24px)', margin: '0 0 2px 0', fontWeight: '700' }}>47</p>
+                  <p style={{ color: '#6B6560', fontSize: 'clamp(8px, 1.2vw, 9px)', margin: 0, textTransform: 'uppercase' }}>Guests Inside</p>
+                </div>
+                <div style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderLeft: '3px solid #D4AF37', padding: 'clamp(12px, 2vw, 16px)', borderRadius: '3px', textAlign: 'center' }}>
+                  <p style={{ color: '#D4AF37', fontSize: 'clamp(18px, 4vw, 24px)', margin: '0 0 2px 0', fontWeight: '700' }}>8</p>
+                  <p style={{ color: '#6B6560', fontSize: 'clamp(8px, 1.2vw, 9px)', margin: 0, textTransform: 'uppercase' }}>Bookings Today</p>
+                </div>
+                <div style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderLeft: '3px solid #C0C0C0', padding: 'clamp(12px, 2vw, 16px)', borderRadius: '3px', textAlign: 'center' }}>
+                  <p style={{ color: '#C0C0C0', fontSize: 'clamp(18px, 4vw, 24px)', margin: '0 0 2px 0', fontWeight: '700' }}>3</p>
+                  <p style={{ color: '#6B6560', fontSize: 'clamp(8px, 1.2vw, 9px)', margin: 0, textTransform: 'uppercase' }}>Arriving Soon</p>
+                </div>
+                <div style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderLeft: '3px solid #D4AF37', padding: 'clamp(12px, 2vw, 16px)', borderRadius: '3px', textAlign: 'center' }}>
+                  <p style={{ color: '#D4AF37', fontSize: 'clamp(18px, 4vw, 24px)', margin: '0 0 2px 0', fontWeight: '700' }}>5</p>
+                  <p style={{ color: '#6B6560', fontSize: 'clamp(8px, 1.2vw, 9px)', margin: 0, textTransform: 'uppercase' }}>VIPs Tonight</p>
+                </div>
+              </div>
+
+              <h2 style={{ color: '#C9A84C', fontSize: 'clamp(12px, 2.5vw, 14px)', fontWeight: '600', marginBottom: '20px', textTransform: 'uppercase' }}>Your Functions</h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(140px, 25vw, 220px), 1fr))', gap: 'clamp(12px, 2vw, 16px)', marginBottom: '40px' }}>
+                {roleTools.map((tool, idx) => (
+                  <button key={idx} onClick={() => setScreen(tool.screen)} className={`btn-${tool.priority}`} style={{ backgroundColor: '#111111', border: '1px solid #1E1E1E', padding: 'clamp(16px, 3vw, 20px)', textAlign: 'left', cursor: 'pointer', borderRadius: '4px' }}>
+                    <div style={{ fontSize: 'clamp(20px, 5vw, 28px)', marginBottom: '12px' }}>{tool.icon}</div>
+                    <p style={{ color: '#F5F0E8', fontSize: 'clamp(12px, 2vw, 13px)', fontWeight: '500', margin: 0 }}>{tool.label}</p>
+                  </button>
+                ))}
+              </div>
+
+              <div style={{ backgroundColor: '#0F0F0F', border: '1px solid #D4AF37', borderLeft: '4px solid #D4AF37', padding: 'clamp(12px, 2vw, 16px)', borderRadius: '4px' }}>
+                <h3 style={{ color: '#C9A84C', fontSize: 'clamp(11px, 2vw, 13px)', fontWeight: '700', margin: '0 0 12px 0', textTransform: 'uppercase' }}>Your Role Focus</h3>
+                <ul style={{ color: '#8B7355', fontSize: 'clamp(11px, 1.5vw, 12px)', margin: 0, paddingLeft: '20px', lineHeight: '1.7' }}>
+                  {roleInfo.training.map((point, idx) => (
+                    <li key={idx} style={{ marginBottom: '6px' }}>{point}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <BottomNav />
+          </div>
+        );
+      }
+
+      if (screen === 'guest-intel') {
+        const guests = [
+          { id: 1, name: 'James Windsor', visits: 12, lastVisit: '2026-04-08', totalSpend: '£4,850', tier: 'VIP Platinum', notes: 'Prefers Grey Goose, reserved corner booth' },
+          { id: 2, name: 'Alexandra Chen', visits: 8, lastVisit: '2026-04-05', totalSpend: '£2,340', tier: 'VIP Gold', notes: 'Champagne connoisseur, hosts private events' },
+          { id: 3, name: 'Marcus Johnson', visits: 15, lastVisit: '2026-04-07', totalSpend: '£6,200', tier: 'VIP Platinum', notes: 'Corporate bookings, table 7 preferred' },
+          { id: 4, name: 'Sophie Laurent', visits: 6, lastVisit: '2026-04-04', totalSpend: '£1,890', tier: 'VIP Silver', notes: 'Birthday celebrations, loves Cristal' },
+          { id: 5, name: 'David Sterling', visits: 20, lastVisit: '2026-04-06', totalSpend: '£8,500', tier: 'VIP Platinum', notes: 'Weekly regular, entertains clients' }
+        ];
+        const filtered = guests.filter(g => g.name.toLowerCase().includes(guestSearch.toLowerCase()));
+        return (
+          <div style={{ minHeight: '100vh', backgroundColor: '#080808', paddingBottom: '80px' }}>
+            <div style={{ borderBottom: '2px solid #1E1E1E', padding: 'clamp(8px, 1.5vw, 14px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button onClick={() => setScreen('dashboard')} style={{ fontSize: '24px', color: '#C9A84C', background: 'none', border: 'none', cursor: 'pointer', padding: '8px 12px' }}>←</button>
+              <h2 style={{ color: '#D4AF37', fontSize: 'clamp(14px, 2.5vw, 16px)', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>🎩 Guest Intelligence</h2>
+              <div style={{ width: '40px' }} />
+            </div>
+            <div style={{ maxWidth: '1000px', margin: '0 auto', padding: 'clamp(20px, 4vw, 32px)' }}>
+              <input type="text" placeholder="Search guests..." value={guestSearch} onChange={(e) => setGuestSearch(e.target.value)} style={{ width: '100%', padding: '12px 16px', backgroundColor: '#111111', border: '1px solid #C9A84C', color: '#F5F0E8', borderRadius: '4px', marginBottom: '20px', fontSize: '13px' }} />
+              {filtered.map(g => (
+                <div key={g.id} style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderLeft: '4px solid #D4AF37', padding: '16px', borderRadius: '4px', marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+                    <div>
+                      <h3 style={{ color: '#C9A84C', margin: '0 0 4px 0', fontSize: '16px', fontWeight: '600' }}>{g.name}</h3>
+                      <p style={{ color: '#D4AF37', fontSize: '11px', fontWeight: '700', margin: 0, textTransform: 'uppercase' }}>{g.tier}</p>
+                    </div>
+                    <span style={{ color: '#C0C0C0', fontSize: '12px', fontWeight: '600' }}>Visits: {g.visits}</span>
+                  </div>
+                  <p style={{ color: '#8B7355', fontSize: '12px', margin: '8px 0' }}>Last Visit: {g.lastVisit} • Total Spend: <span style={{ color: '#D4AF37', fontWeight: '700' }}>{g.totalSpend}</span></p>
+                  <p style={{ color: '#8B7355', fontSize: '12px', margin: 0, fontStyle: 'italic' }}>📝 {g.notes}</p>
+                </div>
+              ))}
+            </div>
+            <BottomNav />
+          </div>
+        );
+      }
+
+      if (screen === 'shift-brief') {
+        const generateBriefing = () => {
+          const brief = `SHIFT BRIEFING REPORT\n\nBOOKINGS:\n${bookingsText || '(No bookings entered)'}\n\nPERFORMERS:\n${performersText || '(No performers listed)'}\n\nSPECIAL REQUESTS:\n${requestsText || '(No special requests)'}\n\nGenerated: ${new Date().toLocaleString('en-GB')}`;
+          setBriefing(brief);
+        };
+        return (
+          <div style={{ minHeight: '100vh', backgroundColor: '#080808', paddingBottom: '80px' }}>
+            <div style={{ borderBottom: '2px solid #1E1E1E', padding: 'clamp(8px, 1.5vw, 14px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button onClick={() => setScreen('dashboard')} style={{ fontSize: '24px', color: '#C9A84C', background: 'none', border: 'none', cursor: 'pointer', padding: '8px 12px' }}>←</button>
+              <h2 style={{ color: '#D4AF37', fontSize: 'clamp(14px, 2.5vw, 16px)', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>📋 Shift Briefing</h2>
+              <div style={{ width: '40px' }} />
+            </div>
+            <div style={{ maxWidth: '1200px', margin: '0 auto', padding: 'clamp(20px, 4vw, 32px)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: briefing ? '1fr 1fr' : '1fr', gap: '20px' }}>
+                <div>
+                  <label style={{ color: '#C9A84C', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>Today's Bookings</label>
+                  <textarea value={bookingsText} onChange={(e) => setBookingsText(e.target.value)} placeholder="8 groups confirmed, largest party 12..." style={{ width: '100%', minHeight: '100px', padding: '12px', backgroundColor: '#111111', border: '1px solid #1E1E1E', color: '#F5F0E8', borderRadius: '4px', fontSize: '12px', marginBottom: '16px', fontFamily: 'inherit' }} />
+                  <label style={{ color: '#C9A84C', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>Performers Schedule</label>
+                  <textarea value={performersText} onChange={(e) => setPerformersText(e.target.value)} placeholder="DJ Ace (10pm-2am), Live Band (8pm-11pm)..." style={{ width: '100%', minHeight: '100px', padding: '12px', backgroundColor: '#111111', border: '1px solid #1E1E1E', color: '#F5F0E8', borderRadius: '4px', fontSize: '12px', marginBottom: '16px', fontFamily: 'inherit' }} />
+                  <label style={{ color: '#C9A84C', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>Special Requests</label>
+                  <textarea value={requestsText} onChange={(e) => setRequestsText(e.target.value)} placeholder="Birthday celebration in Suite 3, corporate event..." style={{ width: '100%', minHeight: '100px', padding: '12px', backgroundColor: '#111111', border: '1px solid #1E1E1E', color: '#F5F0E8', borderRadius: '4px', fontSize: '12px', marginBottom: '16px', fontFamily: 'inherit' }} />
+                  <button onClick={generateBriefing} className="btn-gold" style={{ width: '100%', padding: '12px', backgroundColor: '#111111', border: '1px solid #D4AF37', color: '#F5F0E8', borderRadius: '4px', fontWeight: '600', cursor: 'pointer', fontSize: '13px', textTransform: 'uppercase' }}>Generate Briefing</button>
+                </div>
+                {briefing && (
+                  <div style={{ backgroundColor: '#0F0F0F', border: '1px solid #D4AF37', padding: '16px', borderRadius: '4px', height: 'fit-content', position: 'sticky', top: '20px' }}>
+                    <p style={{ color: '#F5F0E8', fontSize: '11px', margin: 0, whiteSpace: 'pre-wrap', lineHeight: '1.6', fontFamily: 'monospace' }}>{briefing}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+            <BottomNav />
+          </div>
+        );
+      }
+
+      if (screen === 'upsell') {
+        const generateRecs = () => {
+          const spend = parseFloat(currentSpend) || 0;
+          const recs = [];
+          if (spend < 50) recs.push({ item: 'Premium Vodka Upgrade', value: '£35', reason: 'Suggest Grey Goose or Belvedere' });
+          if (spend < 100) recs.push({ item: 'Bottle Service', value: '£150-400', reason: 'For groups of 4+' });
+          recs.push({ item: 'Champagne Pairing', value: '£80+', reason: 'Celebratory occasions' });
+          recs.push({ item: 'VIP Table Upgrade', value: '+£200', reason: 'Premium seating experience' });
+          setRecommendations(recs);
+        };
+        return (
+          <div style={{ minHeight: '100vh', backgroundColor: '#080808', paddingBottom: '80px' }}>
+            <div style={{ borderBottom: '2px solid #1E1E1E', padding: 'clamp(8px, 1.5vw, 14px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button onClick={() => setScreen('dashboard')} style={{ fontSize: '24px', color: '#C9A84C', background: 'none', border: 'none', cursor: 'pointer', padding: '8px 12px' }}>←</button>
+              <h2 style={{ color: '#D4AF37', fontSize: 'clamp(14px, 2.5vw, 16px)', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>💰 Upsell Coach</h2>
+              <div style={{ width: '40px' }} />
+            </div>
+            <div style={{ maxWidth: '900px', margin: '0 auto', padding: 'clamp(20px, 4vw, 32px)' }}>
+              <div style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', padding: '20px', borderRadius: '4px', marginBottom: '20px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+                  <div>
+                    <label style={{ color: '#C9A84C', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>Table Number</label>
+                    <input type="text" value={tableNum} onChange={(e) => setTableNum(e.target.value)} placeholder="e.g., 7" style={{ width: '100%', padding: '10px', backgroundColor: '#111111', border: '1px solid #1E1E1E', color: '#F5F0E8', borderRadius: '4px', fontSize: '12px' }} />
+                  </div>
+                  <div>
+                    <label style={{ color: '#C9A84C', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>Current Spend</label>
+                    <input type="text" value={currentSpend} onChange={(e) => setCurrentSpend(e.target.value)} placeholder="£0" style={{ width: '100%', padding: '10px', backgroundColor: '#111111', border: '1px solid #1E1E1E', color: '#F5F0E8', borderRadius: '4px', fontSize: '12px' }} />
+                  </div>
+                </div>
+                <button onClick={generateRecs} className="btn-gold" style={{ width: '100%', padding: '12px', backgroundColor: '#111111', border: '1px solid #D4AF37', color: '#F5F0E8', borderRadius: '4px', fontWeight: '600', cursor: 'pointer', fontSize: '13px', textTransform: 'uppercase' }}>Get Recommendations</button>
+              </div>
+              {recommendations.length > 0 && (
+                <div>
+                  {recommendations.map((rec, idx) => (
+                    <div key={idx} style={{ backgroundColor: '#111111', border: '1px solid #D4AF37', borderLeft: '4px solid #D4AF37', padding: '14px', borderRadius: '4px', marginBottom: '12px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <div>
+                          <h3 style={{ color: '#C9A84C', margin: '0 0 4px 0', fontSize: '14px', fontWeight: '600' }}>{rec.item}</h3>
+                          <p style={{ color: '#8B7355', fontSize: '12px', margin: 0 }}>{rec.reason}</p>
+                        </div>
+                        <span style={{ color: '#D4AF37', fontWeight: '700', fontSize: '14px' }}>{rec.value}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <BottomNav />
+          </div>
+        );
+      }
+
+      if (screen === 'incident') {
+        const currentTimeStr = formatTime(currentTime);
+        const addIncident = () => {
+          if (newIncident.location && newIncident.nature) {
+            setIncidents([{ id: incidents.length + 1, time: currentTimeStr, ...newIncident, status: 'open' }, ...incidents]);
+            setNewIncident({ location: '', nature: '', severity: 'medium' });
+          }
+        };
+        return (
+          <div style={{ minHeight: '100vh', backgroundColor: '#080808', paddingBottom: '80px' }}>
+            <div style={{ borderBottom: '2px solid #1E1E1E', padding: 'clamp(8px, 1.5vw, 14px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button onClick={() => setScreen('dashboard')} style={{ fontSize: '24px', color: '#C9A84C', background: 'none', border: 'none', cursor: 'pointer', padding: '8px 12px' }}>←</button>
+              <h2 style={{ color: '#D4AF37', fontSize: 'clamp(14px, 2.5vw, 16px)', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>🔒 Incident Log</h2>
+              <div style={{ width: '40px' }} />
+            </div>
+            <div style={{ maxWidth: '900px', margin: '0 auto', padding: 'clamp(20px, 4vw, 32px)' }}>
+              <div style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', padding: '16px', borderRadius: '4px', marginBottom: '20px' }}>
+                <h3 style={{ color: '#C9A84C', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', margin: '0 0 12px 0' }}>Report New Incident</h3>
+                <div style={{ display: 'grid', gap: '10px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div>
+                      <label style={{ color: '#6B6560', fontSize: '10px', display: 'block', marginBottom: '4px' }}>TIME</label>
+                      <input type="text" value={currentTimeStr} readOnly style={{ width: '100%', padding: '8px', backgroundColor: '#111111', border: '1px solid #1E1E1E', color: '#F5F0E8', borderRadius: '4px', fontSize: '11px' }} />
+                    </div>
+                    <div>
+                      <label style={{ color: '#6B6560', fontSize: '10px', display: 'block', marginBottom: '4px' }}>SEVERITY</label>
+                      <select value={newIncident.severity} onChange={(e) => setNewIncident({...newIncident, severity: e.target.value})} style={{ width: '100%', padding: '8px', backgroundColor: '#111111', border: '1px solid #1E1E1E', color: '#F5F0E8', borderRadius: '4px', fontSize: '11px', cursor: 'pointer' }}>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label style={{ color: '#6B6560', fontSize: '10px', display: 'block', marginBottom: '4px' }}>LOCATION</label>
+                    <input type="text" value={newIncident.location} onChange={(e) => setNewIncident({...newIncident, location: e.target.value})} placeholder="e.g., VIP Suite 3" style={{ width: '100%', padding: '8px', backgroundColor: '#111111', border: '1px solid #1E1E1E', color: '#F5F0E8', borderRadius: '4px', fontSize: '11px' }} />
+                  </div>
+                  <div>
+                    <label style={{ color: '#6B6560', fontSize: '10px', display: 'block', marginBottom: '4px' }}>NATURE OF INCIDENT</label>
+                    <input type="text" value={newIncident.nature} onChange={(e) => setNewIncident({...newIncident, nature: e.target.value})} placeholder="e.g., Service Complaint" style={{ width: '100%', padding: '8px', backgroundColor: '#111111', border: '1px solid #1E1E1E', color: '#F5F0E8', borderRadius: '4px', fontSize: '11px' }} />
+                  </div>
+                  <button onClick={addIncident} className="btn-gold" style={{ width: '100%', padding: '10px', backgroundColor: '#111111', border: '1px solid #D4AF37', color: '#F5F0E8', borderRadius: '4px', fontWeight: '600', cursor: 'pointer', fontSize: '11px', textTransform: 'uppercase' }}>Log Incident</button>
+                </div>
+              </div>
+              <h3 style={{ color: '#C9A84C', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', margin: '0 0 12px 0' }}>Recent Incidents</h3>
+              {incidents.map(inc => (
+                <div key={inc.id} style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderLeft: `4px solid ${inc.severity === 'high' ? '#8B0000' : inc.severity === 'medium' ? '#D4AF37' : '#C0C0C0'}`, padding: '12px', borderRadius: '4px', marginBottom: '10px' }}>
+                  <h4 style={{ color: '#F5F0E8', margin: '0 0 6px 0', fontSize: '12px', fontWeight: '600' }}>{inc.nature}</h4>
+                  <p style={{ color: '#8B7355', fontSize: '11px', margin: 0 }}>{inc.time} • {inc.location} • {inc.status}</p>
+                </div>
+              ))}
+            </div>
+            <BottomNav />
+          </div>
+        );
+      }
+
+      if (screen === 'spirits') {
+        const spirits = [
+          { name: 'Dom Pérignon 2008', category: 'Champagne', price: '£180' },
+          { name: 'Cristal', category: 'Champagne', price: '£250' },
+          { name: 'Macallan 25yr', category: 'Whisky', price: '£320' },
+          { name: 'Louis XIII', category: 'Cognac', price: '£400' }
+        ];
+        return (
+          <div style={{ minHeight: '100vh', backgroundColor: '#080808', paddingBottom: '80px' }}>
+            <div style={{ borderBottom: '2px solid #1E1E1E', padding: 'clamp(8px, 1.5vw, 14px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button onClick={() => setScreen('dashboard')} style={{ fontSize: '24px', color: '#C9A84C', background: 'none', border: 'none', cursor: 'pointer', padding: '8px 12px' }}>←</button>
+              <h2 style={{ color: '#C0C0C0', fontSize: 'clamp(14px, 2.5vw, 16px)', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>🍾 Premium Spirits</h2>
+              <div style={{ width: '40px' }} />
+            </div>
+            <div style={{ maxWidth: '900px', margin: '0 auto', padding: 'clamp(20px, 4vw, 32px)' }}>
+              {spirits.map((s, idx) => (
+                <div key={idx} style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderLeft: '4px solid #C0C0C0', padding: '14px', borderRadius: '4px', marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div>
+                      <h3 style={{ color: '#C9A84C', margin: '0 0 4px 0', fontSize: '14px', fontWeight: '600' }}>{s.name}</h3>
+                      <p style={{ color: '#8B7355', fontSize: '12px', margin: 0 }}>{s.category}</p>
+                    </div>
+                    <span style={{ color: '#D4AF37', fontWeight: '700' }}>{s.price}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <BottomNav />
+          </div>
+        );
+      }
+
+      if (screen === 'bookings') {
+        const bookings = [
+          { party: 'Wellington Group', time: '19:30', size: 8, suite: 'VIP Suite 1', spent: '£450' },
+          { party: 'Corporate Event', time: '20:00', size: 12, suite: 'Grand Hall', spent: '£890' }
+        ];
+        return (
+          <div style={{ minHeight: '100vh', backgroundColor: '#080808', paddingBottom: '80px' }}>
+            <div style={{ borderBottom: '2px solid #1E1E1E', padding: 'clamp(8px, 1.5vw, 14px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button onClick={() => setScreen('dashboard')} style={{ fontSize: '24px', color: '#C9A84C', background: 'none', border: 'none', cursor: 'pointer', padding: '8px 12px' }}>←</button>
+              <h2 style={{ color: '#C0C0C0', fontSize: 'clamp(14px, 2.5vw, 16px)', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>📅 Bookings</h2>
+              <div style={{ width: '40px' }} />
+            </div>
+            <div style={{ maxWidth: '900px', margin: '0 auto', padding: 'clamp(20px, 4vw, 32px)' }}>
+              {bookings.map((b, idx) => (
+                <div key={idx} style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderLeft: '4px solid #C0C0C0', padding: '14px', borderRadius: '4px', marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+                    <div>
+                      <h3 style={{ color: '#C9A84C', margin: '0 0 4px 0', fontSize: '14px', fontWeight: '600' }}>{b.party}</h3>
+                      <p style={{ color: '#8B7355', fontSize: '12px', margin: 0 }}>{b.time} • {b.suite}</p>
+                    </div>
+                    <span style={{ color: '#D4AF37', fontWeight: '700' }}>{b.spent}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <BottomNav />
+          </div>
+        );
+      }
+
+      if (screen === 'rules') {
+        const rules = [
+          { title: 'Professional Conduct', content: 'All staff must maintain professional appearance and demeanor at all times. Dress code enforced. No personal phones during service.' },
+          { title: 'Guest Privacy', content: 'Discretion is paramount. Do not discuss guests or incidents with anyone outside work. Confidentiality agreements apply at all times.' },
+          { title: 'Tipping & Gratuities', content: 'Tips are shared fairly among relevant staff. No negotiating tips directly with guests. Report unusual requests to management.' },
+          { title: 'Health & Safety', content: 'Report incidents immediately. Know fire exits and emergency procedures. Support guests with mobility needs. Maintain cleanliness standards.' },
+          { title: 'Booking Protocols', content: 'Always confirm bookings 24 hours in advance. Document special requests carefully. Coordinate with management for large groups.' }
+        ];
+        return (
+          <div style={{ minHeight: '100vh', backgroundColor: '#080808', paddingBottom: '80px' }}>
+            <div style={{ borderBottom: '2px solid #1E1E1E', padding: 'clamp(8px, 1.5vw, 14px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button onClick={() => setScreen('dashboard')} style={{ fontSize: '24px', color: '#C9A84C', background: 'none', border: 'none', cursor: 'pointer', padding: '8px 12px' }}>←</button>
+              <h2 style={{ color: '#CD7F32', fontSize: 'clamp(14px, 2.5vw, 16px)', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>📖 House Rules</h2>
+              <div style={{ width: '40px' }} />
+            </div>
+            <div style={{ maxWidth: '900px', margin: '0 auto', padding: 'clamp(20px, 4vw, 32px)' }}>
+              {rules.map((r, idx) => (
+                <div key={idx} onClick={() => setExpandedRule(expandedRule === idx ? -1 : idx)} style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderLeft: '4px solid #CD7F32', padding: '14px', borderRadius: '4px', marginBottom: '10px', cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <h3 style={{ color: '#C9A84C', margin: 0, fontSize: '13px', fontWeight: '600' }}>{r.title}</h3>
+                    <span style={{ color: '#CD7F32', fontSize: '12px' }}>{expandedRule === idx ? '▼' : '▶'}</span>
+                  </div>
+                  {expandedRule === idx && (
+                    <p style={{ color: '#8B7355', fontSize: '12px', margin: '10px 0 0 0', lineHeight: '1.5' }}>{r.content}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+            <BottomNav />
+          </div>
+        );
+      }
+
+      if (screen === 'faq') {
+        const faqs = [
+          { q: 'How do I report a guest concern?', a: 'Use the Incident Log immediately. Include time, location, nature of issue, and any parties involved. Manager will follow up within the hour.' },
+          { q: 'What is table service priority?', a: 'VIP suites get first attention, then reserved tables, then walk-ins. Premium guests get dedicated server assigned and priority on requests.' },
+          { q: 'How do upsells work?', a: 'Suggest premium spirits, bottle service, or table upgrades to suitable guests. Use the Upsell Coach for personalized recommendations based on current spend.' },
+          { q: 'Who do I contact for emergencies?', a: 'Call the duty manager immediately on ext. 100. Security team on ext. 200. Never handle major issues alone—always escalate.' },
+          { q: 'Can I exchange shifts?', a: 'Arrange with another staff member, then inform management. All swaps must be confirmed 48 hours in advance. Update the schedule board immediately.' }
+        ];
+        return (
+          <div style={{ minHeight: '100vh', backgroundColor: '#080808', paddingBottom: '80px' }}>
+            <div style={{ borderBottom: '2px solid #1E1E1E', padding: 'clamp(8px, 1.5vw, 14px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button onClick={() => setScreen('dashboard')} style={{ fontSize: '24px', color: '#C9A84C', background: 'none', border: 'none', cursor: 'pointer', padding: '8px 12px' }}>←</button>
+              <h2 style={{ color: '#CD7F32', fontSize: 'clamp(14px, 2.5vw, 16px)', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>❓ FAQ</h2>
+              <div style={{ width: '40px' }} />
+            </div>
+            <div style={{ maxWidth: '900px', margin: '0 auto', padding: 'clamp(20px, 4vw, 32px)' }}>
+              {faqs.map((faq, idx) => (
+                <div key={idx} onClick={() => setExpandedFaq(expandedFaq === idx ? -1 : idx)} style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderLeft: '4px solid #CD7F32', padding: '14px', borderRadius: '4px', marginBottom: '10px', cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <h3 style={{ color: '#C9A84C', margin: 0, fontSize: '13px', fontWeight: '600', flex: 1 }}>{faq.q}</h3>
+                    <span style={{ color: '#CD7F32', fontSize: '12px', marginLeft: '12px' }}>{expandedFaq === idx ? '▼' : '▶'}</span>
+                  </div>
+                  {expandedFaq === idx && (
+                    <p style={{ color: '#8B7355', fontSize: '12px', margin: '10px 0 0 0', lineHeight: '1.5' }}>{faq.a}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+            <BottomNav />
+          </div>
+        );
+      }
+
+      if (screen === 'help') {
+        const sendMessage = async () => {
+          if (!chatInput.trim()) return;
+
+          const userMessage = { role: 'user', content: chatInput };
+          setChatMessages([...chatMessages, userMessage]);
+          setChatInput('');
+          setChatLoading(true);
+
+          try {
+            const response = await fetch('/.netlify/functions/manager-chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                message: chatInput,
+                role: staffRole,
+                staffName: staffName
+              })
+            });
+
+            if (response.ok) {
+              const data = await response.json();
+              setChatMessages(prev => [...prev, { role: 'assistant', content: data.message }]);
+            } else {
+              setChatMessages(prev => [...prev, { role: 'assistant', content: 'Unable to reach Manager. Please try again.' }]);
+            }
+          } catch (error) {
+            setChatMessages(prev => [...prev, { role: 'assistant', content: 'Unable to reach Manager. Please try again.' }]);
+          } finally {
+            setChatLoading(false);
+          }
+        };
+
+        return (
+          <div style={{ minHeight: '100vh', backgroundColor: '#080808', paddingBottom: '80px' }}>
+            <div style={{ borderBottom: '2px solid #1E1E1E', padding: 'clamp(8px, 1.5vw, 14px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button onClick={() => setScreen('dashboard')} style={{ fontSize: '24px', color: '#C9A84C', background: 'none', border: 'none', cursor: 'pointer', padding: '8px 12px' }}>←</button>
+              <h2 style={{ color: '#CD7F32', fontSize: 'clamp(14px, 2.5vw, 16px)', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>Manager Support</h2>
+              <div style={{ width: '40px' }} />
+            </div>
+            <div style={{ maxWidth: '900px', margin: '0 auto', padding: 'clamp(20px, 4vw, 32px)', display: 'flex', flexDirection: 'column', height: 'calc(100vh - 180px)' }}>
+              <div style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderLeft: '4px solid #D4AF37', padding: '16px', borderRadius: '4px', marginBottom: '20px' }}>
+                <p style={{ color: '#8B7355', fontSize: '12px', lineHeight: '1.6', margin: 0 }}>For immediate assistance and support, speak with the Manager. They are available to help with operational questions, policy clarifications, and any concerns you may have.</p>
+              </div>
+
+              <div style={{ flex: 1, backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderRadius: '4px', padding: '16px', marginBottom: '16px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {chatMessages.length === 0 ? (
+                  <p style={{ color: '#6B6560', fontSize: '13px', textAlign: 'center', margin: 'auto' }}>Ask the Manager anything about operations, procedures, or standards.</p>
+                ) : (
+                  chatMessages.map((msg, idx) => (
+                    <div key={idx} style={{ display: 'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
+                      <div style={{ backgroundColor: msg.role === 'user' ? '#D4AF37' : '#1E1E1E', color: msg.role === 'user' ? '#080808' : '#F5F0E8', padding: '12px 16px', borderRadius: '4px', maxWidth: '70%', fontSize: '13px', lineHeight: '1.5' }}>
+                        {msg.content}
+                      </div>
+                    </div>
+                  ))
+                )}
+                {chatLoading && (
+                  <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                    <div style={{ backgroundColor: '#1E1E1E', color: '#F5F0E8', padding: '12px 16px', borderRadius: '4px', fontSize: '13px' }}>Manager is responding...</div>
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <input type="text" value={chatInput} onChange={(e) => setChatInput(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && sendMessage()} placeholder="Ask the Manager..." disabled={chatLoading} style={{ flex: 1, padding: '12px 16px', backgroundColor: '#111111', border: '1px solid #1E1E1E', color: '#F5F0E8', borderRadius: '4px', fontSize: '13px', outline: 'none' }} />
+                <button onClick={sendMessage} disabled={chatLoading || !chatInput.trim()} className="btn-gold" style={{ padding: '12px 24px', backgroundColor: '#111111', border: '1px solid #D4AF37', color: '#F5F0E8', borderRadius: '4px', fontWeight: '600', cursor: chatLoading ? 'not-allowed' : 'pointer', fontSize: '13px', textTransform: 'uppercase', opacity: chatLoading ? 0.5 : 1 }}>Send</button>
+              </div>
+            </div>
+            <BottomNav />
+          </div>
+        );
+      }
+
+      if (screen === 'profile') {
+        return (
+          <div style={{ minHeight: '100vh', backgroundColor: '#080808', paddingBottom: '80px' }}>
+            <div style={{ borderBottom: '2px solid #1E1E1E', padding: 'clamp(8px, 1.5vw, 14px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button onClick={() => setScreen('dashboard')} style={{ fontSize: '24px', color: '#C9A84C', background: 'none', border: 'none', cursor: 'pointer', padding: '8px 12px' }}>←</button>
+              <h2 style={{ color: '#C0C0C0', fontSize: 'clamp(14px, 2.5vw, 16px)', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>👤 Profile</h2>
+              <div style={{ width: '40px' }} />
+            </div>
+            <div style={{ maxWidth: '600px', margin: '0 auto', padding: 'clamp(20px, 4vw, 32px)', textAlign: 'center' }}>
+              <div style={{ backgroundColor: '#0F0F0F', border: '1px solid #1E1E1E', borderLeft: '4px solid #C0C0C0', padding: '20px', borderRadius: '4px' }}>
+                <p style={{ color: '#C9A84C', fontSize: '28px', margin: '0 0 12px 0' }}>👤</p>
+                <h3 style={{ color: '#C9A84C', margin: '0 0 4px 0', fontSize: '18px', fontWeight: '600' }}>{staffName}</h3>
+                <p style={{ color: '#8B7355', fontSize: '13px', margin: '0 0 16px 0', textTransform: 'capitalize' }}>Role: {staffRole}</p>
+                <button onClick={handleLogout} style={{ backgroundColor: '#8B0000', color: '#FFFFFF', border: 'none', padding: '12px 24px', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', fontWeight: '600', textTransform: 'uppercase' }}>🚪 Sign Out</button>
+              </div>
+            </div>
+            <BottomNav />
+          </div>
+        );
+      }
+
+      return null;
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

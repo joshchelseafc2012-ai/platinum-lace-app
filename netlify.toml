@@ -1,0 +1,7 @@
+[build]
+  functions = ".netlify/functions"
+  publish = "."
+
+[env]
+  [env.production]
+    ANTHROPIC_API_KEY = "your-api-key-here"
